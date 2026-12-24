@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: intelx-allinone
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v1/health
+    envVars:
+      - key: ADMIN_KEY
+        sync: false
+      - key: UPSTREAM_KEY
+        sync: false
+      - key: UPSTREAM_BASE
+        value: https://intelx-fdth.onrender.com
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: intelx-data
+      mountPath: /data
+      sizeGB: 1

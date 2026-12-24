@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — IntelX Hub</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<style>
+:root{--bg:#05070e;--card:#0d1424;--line:#1c2a44;--txt:#e6eefc;--muted:#8ea1c2;--cy:#22d3ee;--vi:#8b5cf6;--gr:#34d399;--red:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5;min-height:100vh}
+.wrap{width:min(100%,1240px);margin:0 auto;padding:clamp(1rem,3vw,2rem)}
+.top{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.logo{font-weight:800;font-size:1.1rem}
+.top a{color:var(--muted);font-size:.86rem;text-decoration:none}
+.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin-bottom:1rem}
+h2{font-size:1.05rem;margin-bottom:.8rem}
+h3{font-size:.9rem;color:var(--muted);font-weight:600;margin:.9rem 0 .4rem}
+input,select,textarea{background:#060b15;border:1px solid var(--line);border-radius:9px;padding:.6rem .7rem;color:var(--txt);font:inherit;font-size:.86rem;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cy)}
+label{display:block;font-size:.72rem;color:var(--muted);margin:.55rem 0 .25rem;letter-spacing:.03em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:9px;padding:.55rem .9rem;font-size:.82rem;transition:.15s}
+.btn.p{background:linear-gradient(135deg,var(--cy),var(--vi));color:#04121a}
+.btn.g{background:#0f1a2e;border:1px solid var(--line);color:var(--txt)}
+.btn.g:hover{border-color:var(--cy);color:var(--cy)}
+.btn.r{background:#2a1218;border:1px solid #f8717155;color:var(--red)}
+.btn.s{padding:.32rem .55rem;font-size:.72rem;border-radius:7px}
+.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+.tab{padding:.55rem 1rem;border-radius:9px;background:#0b1322;border:1px solid var(--line);color:var(--muted);cursor:pointer;font-size:.85rem;font-weight:600}
+.tab.on{background:#22d3ee18;border-color:#22d3ee88;color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem}
+.stat{background:#0b1322;border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+.stat b{display:block;font-size:clamp(1.3rem,2.6vw,1.7rem);color:var(--cy)}
+.stat span{font-size:.74rem;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th,td{padding:.5rem .45rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{color:#9fb0cf;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em}
+td.mono{font-family:ui-monospace,Menlo,monospace}
+td .keycell{max-width:240px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
+.badge{font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:999px;border:1px solid var(--line)}
+.badge.ok{color:var(--gr);border-color:#34d39966;background:#34d39912}
+.badge.off{color:#94a3b8;border-color:#64748b55}
+.badge.pend{color:#fbbf24;border-color:#fbbf2466;background:#fbbf2412}
+.badge.rej{color:var(--red);border-color:#f8717166;background:#f8717112}
+.rowform{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem;align-items:end}
+.msg{font-size:.82rem;color:var(--muted);min-height:1.1em;margin-top:.4rem}
+.toast{position:fixed;bottom:1.2rem;right:1.2rem;background:#0b1322;border:1px solid var(--cy);color:var(--txt);padding:.7rem 1rem;border-radius:10px;font-size:.85rem;display:none;z-index:99}
+.login{max-width:420px;margin:12vh auto}
+.hide{display:none}
+.warn{color:#fbbf24;font-size:.76rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">🛠️ Admin Panel</div>
+    <div class="sp"></div>
+    <a href="/">Home</a><a href="/docs">Docs</a>
+    <button class="btn g" id="logoutBtn" onclick="logout()" style="display:none">Logout</button>
+  </div>
+
+  <div class="card login" id="loginCard">
+    <h2>Admin login</h2>
+    <label for="adminKey">Admin key</label>
+    <input id="adminKey" type="password" placeholder="ADMIN_KEY">
+    <button class="btn p" style="width:100%;margin-top:.8rem" onclick="login()">Enter</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="tabs">
+      <div class="tab on" data-tab="overview" onclick="setTab('overview')">Overview</div>
+      <div class="tab" data-tab="keys" onclick="setTab('keys')">API keys</div>
+      <div class="tab" data-tab="orders" onclick="setTab('orders')">Orders</div>
+      <div class="tab" data-tab="settings" onclick="setTab('settings')">Settings</div>
+    </div>
+
+    <div id="tab-overview">
+      <div class="grid" id="statsGrid"></div>
+      <div class="card" style="margin-top:1rem">
+        <h2>Create API key manually</h2>
+        <div class="rowform">
+          <div><label>Plan</label><select id="ckPlan"><option value="monthly">Monthly</option><option value="lifetime">Lifetime</option><option value="credits">Credits</option><option value="custom">Custom</option></select></div>
+          <div><label>Credits (0 = unlimited)</label><input id="ckCredits" type="number" min="0" placeholder="0"></div>
+          <div><label>Days (0 = never expires)</label><input id="ckDays" type="number" min="0" placeholder="0"></div>
+          <div><label>Owner</label><input id="ckOwner" placeholder="name / contact"></div>
+          <div><label>Note</label><input id="ckNote" placeholder="optional"></div>
+          <div><button class="btn p" onclick="createKey()">Create key</button></div>
+        </div>
+        <div class="msg" id="ckMsg"></div>
+      </div>
+    </div>
+
+    <div id="tab-keys" class="hide">
+      <div class="card">
+        <h2>API keys</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Key</th><th>Plan</th><th>Credits</th><th>Expires</th><th>Calls</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="keysBody"></tbody>
+        </table></div>
+        <div class="msg" id="keysMsg"></div>
+      </div>
+    </div>
+
+    <div id="tab-orders" class="hide">
+      <div class="card">
+        <h2>Orders</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Order</th><th>Plan</th><th>Price</th><th>Name</th><th>Contact</th><th>Txn</th><th>Status</th><th>Key</th><th>Actions</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table></div>
+        <div class="msg" id="ordersMsg"></div>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="hide">
+      <div class="card">
+        <h2>Store settings</h2>
+        <div class="rowform">
+          <div><label>Brand name</label><input id="sBrand"></div>
+          <div><label>UPI id</label><input id="sUpi" placeholder="name@bank"></div>
+          <div><label>Telegram support</label><input id="sTg" placeholder="@yourhandle"></div>
+          <div><label>Rate limit / minute / key</label><input id="sRate" type="number" min="0"></div>
+        </div>
+        <label>Payment note</label>
+        <textarea id="sNote" rows="2"></textarea>
+        <div class="rowform" style="margin-top:.4rem">
+          <div><label><input type="checkbox" id="sChargeFailed" style="width:auto;margin-right:.4rem">Charge credits even when nothing found</label></div>
+        </div>
+        <h3>Plans</h3>
+        <div id="plansForm"></div>
+        <button class="btn p" style="margin-top:1rem" onclick="saveSettings()">Save settings</button>
+        <div class="msg" id="setMsg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let adminKey = localStorage.getItem('ix_admin') || '';
+let state = { keys: [], orders: [], settings: null };
+
+function toast(t){
+  const el = document.getElementById('toast');
+  el.textContent = t; el.style.display = 'block';
+  setTimeout(()=>{ el.style.display='none'; }, 2200);
+}
+function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(ts){ return ts ? new Date(ts*1000).toISOString().slice(0,10) : 'never'; }
+
+async function api(path, opts={}){
+  const r = await fetch(path, {
+    ...opts,
+    headers: {'Content-Type':'application/json', 'X-Admin-Key': adminKey, ...(opts.headers||{})}
+  });
+  return r.json();
+}
+
+function login(){
+  const k = document.getElementById('adminKey').value.trim();
+  if(!k){ document.getElementById('loginMsg').textContent='Enter admin key'; return; }
+  adminKey = k;
+  api('/admin/api/overview').then(d=>{
+    if(d.ok){ localStorage.setItem('ix_admin', k); showApp(); }
+    else { document.getElementById('loginMsg').textContent = 'Wrong admin key'; adminKey=''; }
+  }).catch(()=>{ document.getElementById('loginMsg').textContent='Network error'; adminKey=''; });
+}
+function logout(){ localStorage.removeItem('ix_admin'); adminKey=''; location.reload(); }
+
+function showApp(){
+  document.getElementById('loginCard').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  document.getElementById('logoutBtn').style.display='inline-flex';
+  refreshAll();
+}
+function setTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x.dataset.tab===t));
+  ['overview','keys','orders','settings'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('hide', x!==t);
+  });
+}
+
+async function refreshAll(){
+  await loadOverview();
+  await loadKeys();
+  await loadOrders();
+  await loadSettings();
+}
+
+async function loadOverview(){
+  const d = await api('/admin/api/overview');
+  if(!d.ok) return;
+  const items = [
+    ['Keys active', d.keys_active + ' / ' + d.keys_total],
+    ['Pending orders', d.orders_pending],
+    ['Approved orders', d.orders_approved],
+    ['Revenue (approved)', '₹' + (d.revenue_approved||0)],
+    ['Total API calls', d.total_calls],
+  ];
+  document.getElementById('statsGrid').innerHTML = items.map(([k,v])=>
+    `<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+}
+
+async function loadKeys(){
+  const d = await api('/admin/api/keys');
+  if(!d.ok) return;
+  state.keys = d.keys || [];
+  document.getElementById('keysBody').innerHTML = state.keys.map(k=>{
+    const unlimited = k.unlimited;
+    const st = !k.active ? '<span class="badge off">disabled</span>'
+      : (k.expires_at && k.expires_at*1000 < Date.now() ? '<span class="badge rej">expired</span>' : '<span class="badge ok">active</span>');
+    return `<tr>
+      <td class="mono"><span class="keycell" title="${esc(k.key)}">${esc(k.key)}</span>
+        <button class="btn g s" onclick="copy('${esc(k.key)}')">copy</button></td>
+      <td>${esc(k.plan)}</td>
+      <td>${unlimited ? '∞' : esc(k.credits)}</td>
+      <td>${k.expires_at ? fmtDate(k.expires_at) : 'never'}</td>
+      <td>${esc(k.total_calls||0)}</td>
+      <td>${esc(k.owner||'—')}</td>
+      <td>${st}</td>
+      <td>
+        <button class="btn g s" onclick="keyAct('${esc(k.key)}',{active:${!k.active}})">${k.active?'disable':'enable'}</button>
+        <button class="btn g s" onclick="keyAct('${esc(k.key)}',{extend_days:30})">+30d</button>
+        <button class="btn g s" onclick="keyAct('${esc(k.key)}',{credits_delta:500})">+500cr</button>
+        <button class="btn r s" onclick="delKey('${esc(k.key)}')">del</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8">No keys yet.</td></tr>';
+}
+
+async function keyAct(key, patch){
+  const d = await api('/admin/api/keys/update', {method:'POST', body: JSON.stringify({key, ...patch})});
+  if(d.ok){ toast('Updated'); loadKeys(); loadOverview(); } else toast((d.error&&d.error.message)||'Failed');
+}
+async function delKey(key){
+  if(!confirm('Delete this key?')) return;
+  const d = await api('/admin/api/keys/delete', {method:'POST', body: JSON.stringify({key})});
+  if(d.ok){ toast('Deleted'); loadKeys(); loadOverview(); } else toast((d.error&&d.error.message)||'Failed');
+}
+
+async function createKey(){
+  const plan = document.getElementById('ckPlan').value;
+  const credits = Number(document.getElementById('ckCredits').value);
+  const days = Number(document.getElementById('ckDays').value);
+  const owner = document.getElementById('ckOwner').value.trim();
+  const note = document.getElementById('ckNote').value.trim();
+  const body = {plan, owner, note};
+  if(plan==='custom' || !Number.isNaN(credits) && document.getElementById('ckCredits').value !== '') body.credits = credits;
+  if(!Number.isNaN(days) && document.getElementById('ckDays').value !== '') body.days = days;
+  const d = await api('/admin/api/keys', {method:'POST', body: JSON.stringify(body)});
+  if(d.ok){
+    document.getElementById('ckMsg').textContent = 'Key created: ' + d.key.key;
+    toast('Key created');
+    loadKeys(); loadOverview();
+  } else {
+    document.getElementById('ckMsg').textContent = (d.error&&d.error.message)||'Failed';
+  }
+}
+
+async function loadOrders(){
+  const d = await api('/admin/api/orders');
+  if(!d.ok) return;
+  state.orders = d.orders || [];
+  document.getElementById('ordersBody').innerHTML = state.orders.map(o=>{
+    let cls = 'pend';
+    if(o.status==='approved') cls='ok';
+    if(o.status==='rejected') cls='rej';
+    const actions = o.status==='pending'
+      ? `<button class="btn p s" onclick="orderAct('approve','${esc(o.id)}')">Approve</button>
+         <button class="btn r s" onclick="orderAct('reject','${esc(o.id)}')">Reject</button>`
+      : (o.key ? `<button class="btn g s" onclick="copy('${esc(o.key)}')">copy key</button>` : '—');
+    return `<tr>
+      <td class="mono">${esc(o.id)}</td>
+      <td>${esc(o.plan_label||o.plan)}</td>
+      <td>₹${esc(o.price)}</td>
+      <td>${esc(o.name)}</td>
+      <td>${esc(o.contact)}</td>
+      <td class="mono">${esc(o.txn||'—')}</td>
+      <td><span class="badge ${cls}">${esc(o.status)}</span></td>
+      <td class="mono">${o.key ? esc(o.key.slice(0,14))+'…' : '—'}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9">No orders yet.</td></tr>';
+}
+
+async function orderAct(action, id){
+  if(action==='reject' && !confirm('Reject this order?')) return;
+  const d = await api('/admin/api/orders/'+action, {method:'POST', body: JSON.stringify({id})});
+  if(d.ok){ toast(action==='approve' ? 'Approved · key issued' : 'Rejected'); loadOrders(); loadOverview(); }
+  else toast((d.error&&d.error.message)||'Failed');
+}
+
+async function loadSettings(){
+  const d = await api('/admin/api/settings');
+  if(!d.ok) return;
+  const s = d.settings; state.settings = s;
+  document.getElementById('sBrand').value = s.brand || '';
+  document.getElementById('sUpi').value = s.upi_id || '';
+  document.getElementById('sTg').value = s.telegram || '';
+  document.getElementById('sRate').value = s.rate_limit_per_min ?? 120;
+  document.getElementById('sNote').value = s.pay_note || '';
+  document.getElementById('sChargeFailed').checked = !!s.charge_failed;
+  document.getElementById('plansForm').innerHTML = Object.entries(s.plans||{}).map(([id,p])=>`
+    <div class="rowform" style="margin-bottom:.5rem">
+      <div><label>Plan id</label><input value="${esc(id)}" disabled></div>
+      <div><label>Label</label><input data-plan="${esc(id)}" data-f="label" value="${esc(p.label||'')}"></div>
+      <div><label>Price ₹</label><input data-plan="${esc(id)}" data-f="price" type="number" value="${esc(p.price??0)}"></div>
+      <div><label>Days (0=never)</label><input data-plan="${esc(id)}" data-f="days" type="number" value="${esc(p.days??0)}"></div>
+      <div><label>Credits (0=unlimited)</label><input data-plan="${esc(id)}" data-f="credits" type="number" value="${esc(p.credits??0)}"></div>
+      <div><label>Desc</label><input data-plan="${esc(id)}" data-f="desc" value="${esc(p.desc||'')}"></div>
+    </div>`).join('');
+}
+
+async function saveSettings(){
+  const body = {
+    brand: document.getElementById('sBrand').value.trim(),
+    upi_id: document.getElementById('sUpi').value.trim(),
+    telegram: document.getElementById('sTg').value.trim(),
+    rate_limit_per_min: Number(document.getElementById('sRate').value) || 0,
+    pay_note: document.getElementById('sNote').value.trim(),
+    charge_failed: document.getElementById('sChargeFailed').checked,
+    plans: {}
+  };
+  document.querySelectorAll('#plansForm [data-plan]').forEach(el=>{
+    const id = el.dataset.plan, f = el.dataset.f;
+    body.plans[id] = body.plans[id] || {};
+    body.plans[id][f] = (f==='label'||f==='desc') ? el.value.trim() : (Number(el.value)||0);
+  });
+  const d = await api('/admin/api/settings', {method:'POST', body: JSON.stringify(body)});
+  document.getElementById('setMsg').textContent = d.ok ? 'Saved.' : ((d.error&&d.error.message)||'Failed');
+  if(d.ok) toast('Settings saved');
+}
+
+function copy(t){
+  if(navigator.clipboard) navigator.clipboard.writeText(t).catch(()=>{});
+  toast('Copied');
+}
+
+if(adminKey){ showApp(); }
+</script>
+</body>
+</html>
